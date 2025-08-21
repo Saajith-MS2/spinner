@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Spin the Wheel | The One & Only</title>
+  <meta name="description" content="Spin the Wheel – Win free posters, discounts, and surprises at The One & Only.">
+  <style>
+    :root{
+      --bg:#0b0b0c; /* deep black */
+      --panel:#121214; /* card bg */
+      --panel-2:#16171a;
+      --muted:#9aa3ae;
+      --text:#f4f6f8;
+      --accent:#19d47b;   /* neon green */
+      --accent-2:#5b8cff; /* electric blue */
+      --danger:#ff5d5d;   /* coral red */
+      --gold:#ffd166;     /* gold */
+      --radius:22px;
+      --shadow:0 10px 35px rgba(0,0,0,.45), 0 2px 10px rgba(0,0,0,.35);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
+      color:var(--text); background:
+        radial-gradient(1200px 800px at 10% -20%, #233 0%, transparent 60%),
+        radial-gradient(800px 600px at 110% 120%, #203 0%, transparent 50%),
+        linear-gradient(180deg, #0a0b0d, #0b0b0c);
+      display:grid; place-items:center; padding:18px;
+    }
+
+    .app{
+      width:min(1100px,100%); display:grid; gap:18px;
+      grid-template-columns: 1.2fr .9fr; align-items:center;
+    }
+    @media (max-width: 980px){
+      .app{grid-template-columns:1fr}
+    }
+
+    .card{
+      background:linear-gradient(180deg, var(--panel), var(--panel-2));
+      border:1px solid rgba(255,255,255,.06);
+      box-shadow:var(--shadow);
+      border-radius:var(--radius);
+    }
+
+    .header{padding:18px 20px; display:flex; align-items:center; justify-content:space-between; gap:12px}
+    .brand{display:flex; align-items:center; gap:12px}
+    .logo{
+      width:44px; height:44px; border-radius:50%; display:grid; place-items:center; font-weight:800;
+      background:conic-gradient(from 0deg, #19d47b, #5b8cff, #ffd166, #ff5d5d, #19d47b);
+      color:#0b0b0c; border:2px solid #0b0b0c;
+      box-shadow:0 0 0 3px #111;
+    }
+    .brand h1{font-size:20px; margin:0; letter-spacing:.3px}
+    .brand p{margin:0; font-size:12px; color:var(--muted)}
+
+    .note{font-size:12px; color:var(--muted)}
+
+    .board{display:grid; grid-template-columns:1fr; padding:16px}
+
+    .wheel-wrap{position:relative; display:grid; place-items:center; padding:22px}
+    canvas#wheel{width:min(520px, 100%); height:min(520px, 100%); max-width:520px; max-height:520px}
+
+    .pointer{
+      position:absolute; top:10px; width:0; height:0; border-left:16px solid transparent; border-right:16px solid transparent; border-top:24px solid var(--gold);
+      filter:drop-shadow(0 4px 6px rgba(0,0,0,.45));
+    }
+
+    .spin-btn{
+      margin-top:12px; appearance:none; border:none; outline:none; cursor:pointer;
+      background:linear-gradient(90deg, var(--accent), var(--accent-2));
+      color:#061015; font-weight:800; letter-spacing:.6px; text-transform:uppercase;
+      padding:14px 20px; border-radius:999px; box-shadow:0 10px 24px rgba(25,212,123,.25), inset 0 -1px 0 rgba(0,0,0,.3);
+      transition:transform .06s ease, filter .2s ease, opacity .2s ease;
+    }
+    .spin-btn:disabled{opacity:.4; cursor:not-allowed}
+    .spin-btn:active{transform:translateY(1px)}
+
+    .right{
+      padding:18px; display:grid; gap:14px;
+    }
+    .panel{padding:14px 16px; border-radius:12px; background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06)}
+
+    .prizes{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+    .prize{padding:10px 12px; border-radius:12px; border:1px dashed rgba(255,255,255,.12); display:flex; align-items:center; gap:10px; font-size:14px}
+    .pill{font-size:11px; padding:4px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.16); color:var(--muted)}
+
+    .stats{display:flex; gap:10px; flex-wrap:wrap}
+    .stat{flex:1 1 140px; padding:12px; border-radius:12px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.06)}
+    .stat h3{margin:0; font-size:13px; font-weight:600; color:var(--muted)}
+    .stat p{margin:6px 0 0; font-weight:800}
+
+    .code-box{padding:12px; border-radius:12px; background:#0c1211; border:1px solid rgba(255,255,255,.08); display:flex; gap:10px; align-items:center; justify-content:space-between}
+    .code{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; letter-spacing:1px}
+    .copy{padding:8px 10px; border-radius:10px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); cursor:pointer}
+
+    .footer{padding:14px 18px; display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--muted)}
+
+    /* Toast */
+    .toast{position:fixed; left:50%; top:22px; transform:translateX(-50%) translateY(-20px); opacity:0; z-index:30; background:#0f1514; border:1px solid rgba(255,255,255,.12); box-shadow:var(--shadow); padding:12px 16px; border-radius:12px; display:flex; gap:10px; align-items:center; transition:.35s ease}
+    .toast.show{transform:translateX(-50%) translateY(0); opacity:1}
+
+    /* Modal */
+    .modal{position:fixed; inset:0; display:none; place-items:center; background:rgba(0,0,0,.55); z-index:40}
+    .modal.show{display:grid}
+    .modal-card{width:min(520px, 92%); background:linear-gradient(180deg, var(--panel), var(--panel-2)); border:1px solid rgba(255,255,255,.08); border-radius:18px; padding:16px; box-shadow:var(--shadow)}
+    .modal-header{display:flex; justify-content:space-between; align-items:center}
+    .modal-title{font-weight:800; letter-spacing:.4px}
+    .close{background:transparent; border:none; color:var(--muted); font-size:20px; cursor:pointer}
+    .modal-body{margin-top:8px}
+
+    /* Confetti Canvas */
+    #confetti{position:fixed; inset:0; pointer-events:none; z-index:25}
+
+    a.btn-link{color:var(--accent-2); text-decoration:none}
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+
+  <div class="toast" id="toast">Result copied to clipboard</div>
+
+  <div class="app">
+    <section class="card">
+      <div class="header">
+        <div class="brand">
+          <div class="logo">OO</div>
+          <div>
+            <h1>The One & Only — Spin Wheel</h1>
+            <p>Win free posters, discounts & surprises. One spin per person/day at stall.</p>
+          </div>
+        </div>
+        <div class="note">Fair & fun • Offline stall friendly • Works on mobile</div>
+      </div>
+      <div class="board">
+        <div class="wheel-wrap">
+          <div class="pointer"></div>
+          <canvas id="wheel" width="800" height="800" aria-label="Prize Wheel" role="img"></canvas>
+          <button id="spinBtn" class="spin-btn">Spin Now</button>
+        </div>
+      </div>
+      <div class="footer">
+        <span>Tip: Screenshot your result or use the code below at checkout/desk.</span>
+        <a class="btn-link" href="https://oneandonlyofficial.netlify.app/home" target="_blank" rel="noopener">Visit Website</a>
+      </div>
+    </section>
+
+    <aside class="right card">
+      <div class="panel">
+        <strong>Today’s Prizes</strong>
+        <div class="prizes" id="prizeList"></div>
+      </div>
+
+      <div class="panel stats">
+        <div class="stat"><h3>Spins Left Today</h3><p id="spinsLeft">—</p></div>
+        <div class="stat"><h3>Best Win Today</h3><p id="bestWin">—</p></div>
+        <div class="stat"><h3>Last Result</h3><p id="lastResult">—</p></div>
+      </div>
+
+      <div class="panel">
+        <strong>Your Latest Code</strong>
+        <div class="code-box">
+          <span class="code" id="codeText">—</span>
+          <button class="copy" id="copyBtn">Copy</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <strong>Fair Play & T&C</strong>
+        <ul>
+          <li>1–2 spins per person per day. Device-limited with local storage.</li>
+          <li>Codes valid at Stall 18 (PSGCAS) on Aug 21–22, 2025 or website checkout.
+          </li>
+          <li>Free poster offers apply to A3/A4 standard prints; premium finishes excluded.
+            AND free Poster provided only from selected posters  
+          </li>
+          <li>Management reserves the right to verify student ID for on-campus perks.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Result Modal -->
+  <div class="modal" id="resultModal" aria-modal="true" role="dialog">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle">You won!</div>
+        <button class="close" id="closeModal">×</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+ <script>
+;(function(){
+  const wheel = document.getElementById('wheel');
+  const ctx = wheel.getContext('2d');
+  const spinBtn = document.getElementById('spinBtn');
+  const spinsLeftEl = document.getElementById('spinsLeft');
+  const bestWinEl = document.getElementById('bestWin');
+  const lastResultEl = document.getElementById('lastResult');
+  const prizeListEl = document.getElementById('prizeList');
+  const codeText = document.getElementById('codeText');
+  const copyBtn = document.getElementById('copyBtn');
+
+  const toast = document.getElementById('toast');
+  const modal = document.getElementById('resultModal');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalBody = document.getElementById('modalBody');
+  const closeModal = document.getElementById('closeModal');
+
+  const confetti = document.getElementById('confetti');
+  const cctx = confetti.getContext('2d');
+
+  const BRAND = 'OO';
+  const DATE_KEY = new Date().toISOString().slice(0,10); 
+  const STORE_KEY = 'oo_spin_'+DATE_KEY;
+
+  const MAX_SPINS_PER_DAY = 2; 
+
+  // ✅ NEW PRIZES
+  const prizes = [
+    {label:'Get 1 Poster', type:'poster', value:1, icon:'🖼️', weight:1.4},
+    {label:'Get 2 Posters', type:'poster', value:2, icon:'🎁', weight:1.2},
+    {label:'30% OFF Electronics on MRP', type:'discount', value:30, icon:'💻', weight:0.5},
+    {label:'Cable Protector ₹20', type:'deal', value:20, icon:'🔌', weight:0.4},
+    {label:'Better Luck Next Time', type:'noluck', value:0, icon:'😶', weight:1.5},
+  ];
+
+  const colors = ['#1fd58a','#5b8cff','#ffd166','#ff7b7b','#888'];   // ——— State ———
+    let state = loadState();
+
+    function loadState(){
+      try{ return JSON.parse(localStorage.getItem(STORE_KEY)) || {spins:0, results:[], best:null, last:null, code:null}; }catch(e){return {spins:0, results:[], best:null, last:null, code:null}}
+    }
+    function saveState(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+    // Populate side list
+    function renderPrizeList(){
+      prizeListEl.innerHTML = prizes.map((p,i)=>`<div class="prize"><span class="pill">${i+1}</span><span>${p.icon} ${p.label}</span></div>`).join('');
+    }
+
+    // Draw wheel
+    const W = wheel.width, H = wheel.height; const R = Math.min(W,H)/2 - 18; const cx=W/2, cy=H/2;
+    const slice = 2*Math.PI/prizes.length;
+
+    function drawWheel(rotation=0){
+      ctx.clearRect(0,0,W,H);
+      ctx.save();
+      ctx.translate(cx,cy); ctx.rotate(rotation);
+      // slices
+      for(let i=0;i<prizes.length;i++){
+        ctx.beginPath();
+        ctx.moveTo(0,0);
+        ctx.fillStyle = colors[i%colors.length];
+        ctx.arc(0,0,R, i*slice, (i+1)*slice);
+        ctx.closePath();
+        ctx.fill();
+        // text
+        ctx.save();
+        ctx.rotate(i*slice + slice/2);
+        ctx.textAlign='right'; ctx.fillStyle='#0b0b0c';
+        ctx.font='bold 28px system-ui, -apple-system, Segoe UI, Roboto';
+        ctx.fillText(prizes[i].label, R-16, 10);
+        ctx.restore();
+      }
+      // center cap
+      ctx.beginPath();
+      ctx.arc(0,0,70,0,Math.PI*2);
+      ctx.fillStyle = '#0c0e10';
+      ctx.fill();
+      ctx.lineWidth=3; ctx.strokeStyle='rgba(255,255,255,.15)'; ctx.stroke();
+
+      // center text
+      ctx.fillStyle = '#e8f6ff';
+      ctx.font='800 18px system-ui, -apple-system, Segoe UI, Roboto';
+      ctx.textAlign='center'; ctx.fillText('SPIN', 0, -4);
+      ctx.font='600 12px system-ui, -apple-system, Segoe UI, Roboto';
+      ctx.fillStyle='rgba(255,255,255,.7)';
+      ctx.fillText('THE ONE & ONLY', 0, 16);
+
+      ctx.restore();
+    }
+
+    // Weighted pick of target index
+    function pickIndex(){
+      const weights = prizes.map(p=>p.weight);
+      const total = weights.reduce((a,b)=>a+b,0);
+      let r = Math.random()*total;
+      for(let i=0;i<weights.length;i++){
+        if(r < weights[i]) return i;
+        r -= weights[i];
+      }
+      return weights.length-1;
+    }
+
+    // Easing
+    const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+
+    let spinning = false; let currentRotation = 0; // radians
+
+    function angleForIndex(idx){
+      // pointer at top (0 rad in our orientation after translate), but canvas 0 rad is to the right.
+      // We rotated the wheel when drawing; pointer is fixed at top. We need angle so that the center of target slice ends at -90deg.
+      const targetAngle = (Math.PI/2) - (idx*slice + slice/2); // as we rotate wheel clockwise visually when rotation increases.
+      return targetAngle;
+    }
+
+    function spin(){
+      if(spinning) return;
+      let spinsAllowed = MAX_SPINS_PER_DAY - state.spins;
+      if(spinsAllowed <= 0){
+        notify('No spins left today. Come back tomorrow!');
+        spinBtn.disabled = true; return;
+      }
+
+      spinning = true; spinBtn.disabled = true;
+      const idx = pickIndex();
+
+      // Prevent repeated big wins in one day (optional):
+      if(state.best && (prizes[idx].type==='free' && prizes[idx].value===2)){
+        // reroll once to avoid double 2-free in same day
+        const reroll = pickIndex();
+        if(prizes[reroll].type!=='free' || prizes[reroll].value!==2) {
+          // only swap if better fairness
+          idx = reroll;
+        }
+      }
+
+      const fullTurns = 6 + Math.floor(Math.random()*3); // 6-8 full spins
+      const jitter = (Math.random() - 0.5) * (slice*0.6); // land anywhere within slice
+      const target = angleForIndex(idx) + jitter;
+      const start = currentRotation % (Math.PI*2);
+      const end = start + fullTurns*2*Math.PI + (target - start);
+      const duration = 4500 + Math.random()*700; // 4.5–5.2s
+
+      const startTime = performance.now();
+
+      (function animate(now){
+        const t = Math.min(1, (now - startTime)/duration);
+        const eased = easeOutCubic(t);
+        currentRotation = start + (end - start) * eased;
+        drawWheel(currentRotation);
+        if(t < 1) requestAnimationFrame(animate); else finish(idx);
+      })(startTime);
+
+      // subtle tick sound
+      tickLoop();
+
+      function finish(finalIdx){
+        spinning = false; currentRotation = end;
+        const prize = prizes[finalIdx];
+        state.spins += 1; state.last = prize.label; state.results.push({ts:Date.now(), prize:prize.label});
+        if(!state.best || rank(prize) > rankLabel(state.best)) state.best = prize.label;
+        saveState();
+        updateSidebar();
+        showResult(prize);
+        if(prize.type!=='noluck') launchConfetti();
+        // If Spin Again, re-enable button immediately but don't count extra until clicked
+        spinBtn.disabled = state.spins >= MAX_SPINS_PER_DAY && prize.type!=='bonus';
+        if(prize.type==='bonus' && state.spins < MAX_SPINS_PER_DAY){ spinBtn.disabled=false; }
+      }
+    }
+
+    function rank(p){
+      // higher is better
+      if(p.type==='free' && p.value===2) return 5;
+      if(p.type==='free' && p.value===1) return 4;
+      if(p.type==='discount' && p.value>=100) return 3;
+      if(p.type==='perk' || p.type==='deal' || (p.type==='discount'&&p.value<100)) return 2;
+      if(p.type==='bonus') return 1;
+      return 0; // noluck
+    }
+    function rankLabel(label){
+      const p = prizes.find(x=>x.label===label) || {type:'noluck', value:0};
+      return rank(p);
+    }
+
+    function updateSidebar(){
+      spinsLeftEl.textContent = Math.max(0, MAX_SPINS_PER_DAY - state.spins);
+      bestWinEl.textContent = state.best || '—';
+      lastResultEl.textContent = state.last || '—';
+      codeText.textContent = state.code || '—';
+    }
+
+    function showResult(prize){
+      let code = generateCode(prize);
+      state.code = code; saveState(); codeText.textContent = code;
+
+      modalTitle.textContent = prize.type==='noluck' ? 'Better luck next time!' : 'You won!';
+      const msgMap = {
+        free: `Show this code at Stall 18 or use at checkout to claim <strong>${prize.value} FREE poster${prize.value>1?'s':''}</strong>.`,
+        discount: `Use the code to get <strong>₹${prize.value} OFF</strong> on your poster order.`,
+        perk: `You got <strong>Free Lamination</strong> on any one poster.`,
+        deal: `Offer unlocked: <strong>Buy 2 Get 1</strong> Poster Free.`,
+        bonus: `Lucky you! <strong>Spin Again</strong> without using an extra turn.`,
+        noluck: `Thanks for playing. Grab launch offers at our stall or website!`
+      };
+
+      modalBody.innerHTML = `
+        <div class="panel" style="margin-top:6px">
+          <div style="font-size:18px; font-weight:800; margin-bottom:6px">${prize.icon} ${prize.label}</div>
+          <div style="color:var(--muted); margin-bottom:10px">${msgMap[prize.type]}</div>
+          <div class="code-box"><span class="code">${code}</span><button class="copy" id="copyInModal">Copy</button></div>
+          <div style="margin-top:10px; font-size:12px; color:var(--muted)">Valid on <strong>Aug 21–22, 2025</strong> at PSGCAS Stall 18 or online checkout. One-time use. T&C apply.</div>
+        </div>`;
+
+      modal.classList.add('show');
+      setTimeout(()=>{
+        const btn = document.getElementById('copyInModal');
+        if(btn){btn.addEventListener('click', ()=>{copy(code)})}
+      },0);
+    }
+
+    function closeResult(){ modal.classList.remove('show'); }
+
+    function generateCode(prize){
+      const short = prize.label.replace(/[^A-Z0-9]+/gi,'').toUpperCase().slice(0,6);
+      const rand = Math.random().toString(36).slice(2,6).toUpperCase();
+      return `${BRAND}-${short}-${DATE_KEY.replace(/-/g,'')}-${rand}`;
+    }
+
+    function copy(text){
+      navigator.clipboard?.writeText(text).then(()=>notify('Result copied to clipboard'));
+    }
+
+    function notify(msg){
+      toast.textContent = msg; toast.classList.add('show');
+      setTimeout(()=>toast.classList.remove('show'), 1500);
+    }
+
+    copyBtn.addEventListener('click', ()=>{ if(state.code) copy(state.code) })
+    closeModal.addEventListener('click', closeResult);
+    modal.addEventListener('click', (e)=>{ if(e.target===modal) closeResult(); })
+
+    spinBtn.addEventListener('click', spin);
+
+    // Tick sound (simple)
+    let tickTimer=null; let ticks=0;
+    function tickLoop(){
+      if(tickTimer) clearInterval(tickTimer);
+      ticks=0;
+      tickTimer = setInterval(()=>{
+        ticks++;
+        // tiny click using WebAudio
+        try{
+          const ctxA = new (window.AudioContext||window.webkitAudioContext)();
+          const o = ctxA.createOscillator();
+          const g = ctxA.createGain();
+          o.frequency.value = 800; o.type='square';
+          g.gain.setValueAtTime(0.0001, ctxA.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.15, ctxA.currentTime+0.005);
+          g.gain.exponentialRampToValueAtTime(0.0001, ctxA.currentTime+0.06);
+          o.connect(g).connect(ctxA.destination); o.start(); o.stop(ctxA.currentTime+0.07);
+        }catch(e){}
+        if(!spinning){ clearInterval(tickTimer); tickTimer=null; }
+      }, 120);
+    }
+
+    // Confetti
+    let confettiParts=[]; let confettiAnim=null;
+    function launchConfetti(){
+      const W = confetti.width = innerWidth; const H = confetti.height = innerHeight;
+      confettiParts = Array.from({length: 160}, ()=>({
+        x: Math.random()*W,
+        y: -20 - Math.random()*H*0.4,
+        r: 6+Math.random()*8,
+        v: 2+Math.random()*3,
+        rot: Math.random()*Math.PI,
+        vr: (Math.random()-.5)*0.2,
+        color: Math.random()<.5 ? '#19d47b' : (Math.random()<.5? '#5b8cff' : '#ffd166')
+      }));
+      cancelAnimationFrame(confettiAnim);
+      (function loop(){
+        cctx.clearRect(0,0,W,H);
+        for(const p of confettiParts){
+          p.y += p.v; p.rot += p.vr; if(p.y>H+20){ p.y = -20; p.x=Math.random()*W; }
+          cctx.save(); cctx.translate(p.x,p.y); cctx.rotate(p.rot);
+          cctx.fillStyle=p.color; cctx.fillRect(-p.r/2,-p.r/2,p.r,p.r);
+          cctx.restore();
+        }
+        confettiAnim = requestAnimationFrame(loop);
+        if(!document.hidden && confettiParts.some(p=>p.y<innerHeight)){}
+      })();
+      setTimeout(()=>cancelAnimationFrame(confettiAnim), 4000);
+    }
+
+    // Initialize
+    renderPrizeList();
+    drawWheel(0);
+    updateSidebar();
+    spinBtn.disabled = state.spins >= MAX_SPINS_PER_DAY;
+
+    // Handle query param to reset (for stall admin): ?reset=1
+    if(new URLSearchParams(location.search).get('reset')==='1'){
+      localStorage.removeItem(STORE_KEY); state = loadState(); updateSidebar(); spinBtn.disabled=false;
+      notify('Spin data reset for today on this device.');
+    }
+
+    // Accessibility: Space/Enter to spin when focused on button
+    spinBtn.addEventListener('keydown', (e)=>{
+      if(e.key===' '||e.key==='Enter'){ e.preventDefault(); spinBtn.click(); }
+    })
+  })();
+  </script>
+</body>
+</html>
